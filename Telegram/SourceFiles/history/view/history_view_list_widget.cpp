@@ -7,103 +7,105 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_list_widget.h"
 
-#include "history/view/history_view_about_view.h"
-#include "base/unixtime.h"
-#include "base/qt/qt_key_modifiers.h"
+#include "api/api_views.h"
+#include "api/api_who_reacted.h"
+#include "apiwrap.h"
 #include "base/qt/qt_common_adapters.h"
+#include "base/qt/qt_key_modifiers.h"
+#include "base/unixtime.h"
+#include "boxes/peers/edit_participant_box.h"
+#include "boxes/delete_messages_box.h"
+#include "boxes/moderate_messages_box.h"
+#include "boxes/premium_preview_box.h"
+#include "boxes/send_gif_with_caption_box.h"
+#include "chat_helpers/emoji_interactions.h"
+#include "chat_helpers/message_field.h"
+#include "chat_helpers/stickers_emoji_pack.h"
+#include "core/application.h"
+#include "core/click_handler_types.h"
+#include "core/core_settings.h"
+#include "core/phone_click_handler.h"
+#include "data/components/sponsored_messages.h"
+#include "data/data_changes.h"
+#include "data/data_channel.h"
+#include "data/data_chat.h"
+#include "data/data_document.h"
+#include "data/data_file_click_handler.h"
+#include "data/data_folder.h"
+#include "data/data_media_types.h"
+#include "data/data_message_reactions.h"
+#include "data/data_peer.h"
+#include "data/data_peer_values.h"
+#include "data/data_photo.h"
+#include "data/data_poll.h"
+#include "data/data_session.h"
+#include "data/data_user.h"
+#include "dialogs/ui/dialogs_video_userpic.h"
+#include "history/view/media/history_view_gram_transfer.h"
+#include "history/view/media/history_view_media.h"
+#include "history/view/media/history_view_sticker.h"
+#include "history/view/reactions/history_view_reactions.h"
+#include "history/view/reactions/history_view_reactions_button.h"
+#include "history/view/reactions/history_view_reactions_selector.h"
+#include "history/view/history_view_about_view.h"
+#include "history/view/history_view_about_view.h"
+#include "history/view/history_view_add_poll_option.h"
+#include "history/view/history_view_context_menu.h"
+#include "history/view/history_view_copy_selection.h"
+#include "history/view/history_view_cursor_state.h"
+#include "history/view/history_view_drag.h"
+#include "history/view/history_view_element.h"
+#include "history/view/history_view_element_overlay.h"
+#include "history/view/history_view_emoji_interactions.h"
+#include "history/view/history_view_message.h"
+#include "history/view/history_view_quick_action.h"
+#include "history/view/history_view_reaction_preview.h"
+#include "history/view/history_view_read_metrics_tracker.h"
+#include "history/view/history_view_reply_button.h"
+#include "history/view/history_view_selection_modifier.h"
+#include "history/view/history_view_service_message.h"
+#include "history/view/history_view_top_peers_selector.h"
+#include "history/view/history_view_touch_speed.h"
+#include "history/view/history_view_translate_tracker.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
 #include "history/history_item_helpers.h"
 #include "history/history_item_text.h"
 #include "history/history_streamed_drafts.h"
-#include "history/view/media/history_view_gram_transfer.h"
-#include "history/view/media/history_view_media.h"
-#include "history/view/media/history_view_sticker.h"
-#include "history/view/reactions/history_view_reactions.h"
-#include "history/view/reactions/history_view_reactions_button.h"
-#include "history/view/history_view_reply_button.h"
-#include "history/view/reactions/history_view_reactions_selector.h"
-#include "history/view/history_view_context_menu.h"
-#include "history/view/history_view_copy_selection.h"
-#include "history/view/history_view_about_view.h"
-#include "history/view/history_view_drag.h"
-#include "history/view/history_view_element.h"
-#include "history/view/history_view_emoji_interactions.h"
-#include "chat_helpers/emoji_interactions.h"
-#include "history/view/history_view_message.h"
-#include "history/view/history_view_service_message.h"
-#include "history/view/history_view_cursor_state.h"
-#include "history/view/history_view_translate_tracker.h"
-#include "history/view/history_view_read_metrics_tracker.h"
-#include "history/view/history_view_add_poll_option.h"
-#include "history/view/history_view_element_overlay.h"
-#include "data/data_poll.h"
-#include "history/view/history_view_top_peers_selector.h"
-#include "history/view/history_view_touch_speed.h"
-#include "history/view/history_view_quick_action.h"
-#include "chat_helpers/message_field.h"
-#include "chat_helpers/stickers_emoji_pack.h"
-#include "mainwindow.h"
-#include "mainwidget.h"
-#include "core/application.h"
-#include "core/click_handler_types.h"
-#include "core/core_settings.h"
-#include "core/phone_click_handler.h"
-#include "apiwrap.h"
-#include "api/api_who_reacted.h"
-#include "api/api_views.h"
+#include "lang/lang_keys.h"
+#include "lang/lang_tag.h"
 #include "layout/layout_selection.h"
-#include "payments/payments_reaction_process.h"
-#include "history/view/history_view_reaction_preview.h"
-#include "window/section_widget.h"
-#include "window/window_adaptive.h"
-#include "window/window_session_controller.h"
-#include "window/window_peer_menu.h"
 #include "main/main_session.h"
+#include "mainwidget.h"
+#include "mainwindow.h"
 #include "media/player/media_player_instance.h"
-#include "dialogs/ui/dialogs_video_userpic.h"
+#include "payments/payments_reaction_process.h"
 #include "tgw/tgw_scroll.h"
 #include "tgw/tgw_selection.h"
 #include "tgw/tgw_touch.h"
+#include "ui/chat/chat_style.h"
+#include "ui/chat/chat_theme.h"
+#include "ui/effects/message_sending_animation_controller.h"
+#include "ui/effects/path_shift_gradient.h"
+#include "ui/effects/reaction_fly_animation.h"
 #include "ui/layers/generic_box.h"
+#include "ui/toast/toast.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/elastic_scroll.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/scroll_area.h"
-#include "ui/toast/toast.h"
 #include "ui/inactive_press.h"
-#include "ui/effects/message_sending_animation_controller.h"
-#include "ui/effects/path_shift_gradient.h"
-#include "ui/effects/reaction_fly_animation.h"
-#include "ui/chat/chat_theme.h"
-#include "ui/chat/chat_style.h"
 #include "ui/painter.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "ui/screen_reader_mode.h"
 #include "ui/ui_utility.h"
-#include "lang/lang_keys.h"
-#include "lang/lang_tag.h"
-#include "boxes/peers/edit_participant_box.h"
-#include "boxes/delete_messages_box.h"
-#include "boxes/moderate_messages_box.h"
-#include "boxes/premium_preview_box.h"
-#include "boxes/send_gif_with_caption_box.h"
-#include "data/components/sponsored_messages.h"
-#include "data/data_session.h"
-#include "data/data_changes.h"
-#include "data/data_folder.h"
-#include "data/data_media_types.h"
-#include "data/data_document.h"
-#include "data/data_photo.h"
-#include "data/data_peer.h"
-#include "data/data_user.h"
-#include "data/data_chat.h"
-#include "data/data_channel.h"
-#include "data/data_file_click_handler.h"
-#include "data/data_message_reactions.h"
-#include "data/data_peer_values.h"
+#include "window/section_widget.h"
+#include "window/window_adaptive.h"
+#include "window/window_peer_menu.h"
+#include "window/window_session_controller.h"
+
 #include "styles/style_chat.h"
 #include "styles/style_window.h" // columnMaximalWidthLeft
 
@@ -1757,6 +1759,12 @@ void ListWidget::applyUpdatedScrollState() {
 		&& Ui::ReleaseItemRevealLift(_itemRevealLift)) {
 		revealItemsCallback();
 	}
+	if (_context == Context::History
+		&& _itemsKnownTillEnd
+		&& atNewestEdge()
+		&& isVisible()) {
+		checkActivation();
+	}
 	checkMoveToOtherViewer();
 }
 
@@ -2917,6 +2925,7 @@ void ListWidget::restoreState(not_null<ListMemento*> memento) {
 }
 
 void ListWidget::updateItemsGeometry() {
+	invalidateAccessibleElements();
 	const auto count = int(_items.size());
 	const auto showBars = _delegate->listShowForumThreadBars();
 	const auto first = [&] {
@@ -3279,25 +3288,12 @@ int ListWidget::resizeGetHeight(int newWidth) {
 	}
 	const auto collapseGapTotal = collapseGapsTotal();
 	const auto about = aboutView();
-	const auto aboutAboveHistory = about
-		&& about->aboveHistory();
 	if (about && about->view()) {
 		about->height = about->view()->resizeGetHeight(newWidth);
 	} else if (about) {
 		about->top = about->height = 0;
 	}
 	setItemsTop(countItemsTop());
-	if (about && about->view()) {
-		if (aboutAboveHistory) {
-			about->top = std::min(
-				_itemsTop - about->height,
-				std::max(0, (_minHeight - about->height) / 2));
-		} else {
-			about->top = std::max(
-				std::max(0, (_minHeight - about->height) / 2),
-				_itemsTop + _itemsHeight + collapseGapTotal);
-		}
-	}
 	if (_emptyInfo) {
 		_emptyInfo->setVisible(isEmpty());
 	}
@@ -3580,13 +3576,18 @@ void ListWidget::paintEvent(QPaintEvent *e) {
 		const auto yShown = [&](int y) {
 			return (_visibleBottom >= y && _visibleTop <= y);
 		};
+		const auto unreadShown = [&] {
+			return item->history()->peer->isBroadcast()
+				? yShown(top + height * 4 / 5)
+				: (_visibleBottom > top && _visibleTop < top + height);
+		};
 		const auto markShown = (_context != Context::ChatPreview)
 			&& (isSponsored
 				? view->markSponsoredViewed(_visibleBottom - top)
 				: withReaction
 				? yShown(top + context.reactionInfo->position.y())
 				: isUnread
-				? yShown(top + height)
+				? unreadShown()
 				: yShown(top + height / 2));
 		if (markShown) {
 			if (isSponsored) {
@@ -4305,13 +4306,13 @@ void ListWidget::keyPressEvent(QKeyEvent *e) {
 		&& !showCopyRestriction()
 		&& (_widgetSelection->has() || !hasCopyRestrictionForSelected())) {
 		copySelectedText(true);
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 	} else if (key == Qt::Key_E
 		&& e->modifiers().testFlag(Qt::ControlModifier)
 		&& !showCopyRestriction()
 		&& !hasCopyRestrictionForSelected()) {
 		TextUtilities::SetClipboardText(getSelectedText(), QClipboard::FindBuffer);
-#endif // Q_OS_MAC
+#endif // Q_OS_MACOS
 	} else if (e == QKeySequence::Delete || key == Qt::Key_Backspace) {
 		_delegate->listDeleteRequest();
 	} else if (KeyboardTextSelection::IsExtendKey(key)
@@ -4517,7 +4518,7 @@ void ListWidget::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 	const auto linkPhoneNumber = link
 		? link->property(kPhoneNumberLinkProperty).toString()
 		: QString();
-	const auto linkUserpicPeerId = (link && _overSenderUserpic)
+	const auto linkUserpicPeerId = (link && _overSenderUserpicItemId)
 		? PeerId(link->property(kPeerLinkPeerIdProperty).toULongLong())
 		: PeerId();
 	_whoReactedMenuLifetime.destroy();
@@ -4568,12 +4569,7 @@ void ListWidget::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 		if (_menu) {
 			Window::AddSenderUserpicModerateAction(
 				controller(),
-				[&] {
-					const auto contextY = _visibleTop
-						+ mapFromGlobal(e->globalPos()).y();
-					const auto contextView = strictFindItemByY(contextY);
-					return contextView ? contextView->data().get() : overItem;
-				}(),
+				session().data().message(_overSenderUserpicItemId),
 				Ui::Menu::CreateAddActionCallback(_menu.get()));
 			_menu->setForcedOrigin(Ui::PanelAnimation::Origin::BottomLeft);
 			_menu->popup(e->globalPos());
@@ -5322,7 +5318,7 @@ void ListWidget::mouseActionStart(
 				pressElement->selectionFromStates(
 					_mouseTextAnchor,
 					dragState,
-					_mouseSelectType));
+					HistoryView::MouseTextSelectType(_mouseSelectType)));
 			_mouseAction = MouseAction::Selecting;
 			mouseActionUpdate();
 			_trippleClickStartTime = crl::now();
@@ -5635,11 +5631,11 @@ void ListWidget::mouseActionUpdate() {
 	}
 
 	TextState dragState;
-	ClickHandlerHost *lnkhost = nullptr;
+	auto lnkhost = (ClickHandlerHost*)nullptr;
 	auto inTextSelection = (_overState.pointState != PointState::Outside)
 		&& (_overState.itemId == _pressState.itemId)
 		&& hasSelectedText();
-	auto dragStateUserpic = false;
+	auto dragStateUserpicItemId = FullMsgId();
 	const auto overReplyBtn = replyBtnView && replyBtnState.link;
 	const auto overReaction = reactionView && reactionState.link;
 	if (overReaction) {
@@ -5793,7 +5789,7 @@ void ListWidget::mouseActionUpdate() {
 						if (point.y() >= userpicTop && point.y() < userpicTop + st::msgPhotoSize) {
 							dragState = TextState(nullptr, view->fromPhotoLink());
 							dragState.cursor = CursorState::FromPhoto;
-							dragStateUserpic = true;
+							dragStateUserpicItemId = view->data()->fullId();
 							_overItemExact = nullptr;
 							lnkhost = view;
 							return false;
@@ -5805,7 +5801,7 @@ void ListWidget::mouseActionUpdate() {
 		}
 	}
 	const auto lnkChanged = ClickHandler::setActive(dragState.link, lnkhost);
-	_overSenderUserpic = dragStateUserpic;
+	_overSenderUserpicItemId = dragStateUserpicItemId;
 	if (lnkChanged || dragState.cursor != _mouseCursorState) {
 		Ui::Tooltip::Hide();
 	}
@@ -5831,7 +5827,7 @@ void ListWidget::mouseActionUpdate() {
 					view->selectionFromStates(
 						_mouseTextAnchor,
 						dragState,
-						_mouseSelectType));
+						HistoryView::MouseTextSelectType(_mouseSelectType)));
 				clearDragSelection();
 			} else if (_pressState.itemId) {
 				updateDragSelection();
@@ -5988,6 +5984,11 @@ std::unique_ptr<QMimeData> ListWidget::prepareDrag() {
 }
 
 void ListWidget::performDrag() {
+	// Fades started below must tick inside the drag's nested event loop.
+	Ui::Animations::Manager::SetScheduleWithInvokeQueued(true);
+	const auto guard = gsl::finally([] {
+		Ui::Animations::Manager::SetScheduleWithInvokeQueued(false);
+	});
 	if (auto mimeData = prepareDrag()) {
 		// This call enters event loop and can destroy any QObject.
 		if (_reactionsManager) {
@@ -6045,12 +6046,24 @@ int ListWidget::countItemsTop() const {
 }
 
 void ListWidget::setItemsTop(int top) {
-	if (_itemsTop == top) {
-		return;
-	} else if (_thanosController) {
-		_thanosController->shiftGaps(top - _itemsTop);
+	if (_itemsTop != top) {
+		if (_thanosController) {
+			_thanosController->shiftGaps(top - _itemsTop);
+		}
+		_itemsTop = top;
 	}
-	_itemsTop = top;
+	const auto about = aboutView();
+	if (about && about->view()) {
+		if (about->aboveHistory()) {
+			about->top = std::min(
+				_itemsTop - about->height,
+				std::max(0, (_minHeight - about->height) / 2));
+		} else {
+			about->top = std::max(
+				std::max(0, (_minHeight - about->height) / 2),
+				_itemsTop + _itemsHeight + collapseGapsTotal());
+		}
+	}
 }
 
 void ListWidget::collapseGapsUpdated() {
@@ -6297,6 +6310,7 @@ void ListWidget::aboutViewReplaced(const Element *was) {
 }
 
 void ListWidget::viewReplaced(not_null<const Element*> was, Element *now) {
+	invalidateAccessibleElements();
 	if (_activeColumnsView == was.get()) {
 		_activeColumnsView = nullptr;
 		_activeColumns.clear();
@@ -6491,7 +6505,11 @@ void ListWidget::replyNextMessage(FullMsgId fullId, bool next) {
 		}
 	};
 	const auto replyFirst = [&] {
-		reply(next ? nullptr : _items.back().get());
+		if (next) {
+			reply(nullptr);
+		} else if (!_items.empty()) {
+			reply(_items.back().get());
+		}
 	};
 	if (!fullId) {
 		replyFirst();
@@ -6564,8 +6582,15 @@ ListWidget::~ListWidget() {
 
 // Accessibility.
 
-std::vector<HistoryView::Element*> ListWidget::accessibleElements() const {
-	auto result = std::vector<Element*>();
+auto ListWidget::accessibleElements() const
+-> const std::vector<HistoryView::Element*> & {
+	// Accessibility asks about each row separately, several times per row,
+	// and every answer needs this list, so building it on each call made
+	// reading a long history quadratic. Keep it until the rows change.
+	if (_accessibleElements) {
+		return *_accessibleElements;
+	}
+	auto &result = _accessibleElements.emplace();
 	result.reserve(_items.size());
 	for (const auto &view : _items) {
 		if (!view->isHidden()) {
@@ -6573,6 +6598,11 @@ std::vector<HistoryView::Element*> ListWidget::accessibleElements() const {
 		}
 	}
 	return result;
+}
+
+void ListWidget::invalidateAccessibleElements() {
+	_accessibleElements = std::nullopt;
+	_accessibilityUnreadBar = nullptr;
 }
 
 int ListWidget::accessibilityNewestIndex(int count) const {
@@ -6583,13 +6613,18 @@ int ListWidget::accessibilityUnreadBarIndex() const {
 	if (!_bar.element || _bar.hidden) {
 		return -1;
 	}
-	const auto elements = accessibleElements();
-	for (auto i = 0, count = int(elements.size()); i != count; ++i) {
-		if (elements[i] == _bar.element) {
-			return i;
+	const auto &elements = accessibleElements();
+	if (_accessibilityUnreadBar != _bar.element) {
+		_accessibilityUnreadBar = _bar.element;
+		_accessibilityUnreadBarIndex = -1;
+		for (auto i = 0, count = int(elements.size()); i != count; ++i) {
+			if (elements[i] == _bar.element) {
+				_accessibilityUnreadBarIndex = i;
+				break;
+			}
 		}
 	}
-	return -1;
+	return _accessibilityUnreadBarIndex;
 }
 
 auto ListWidget::computeActiveColumns(int row) const
@@ -6600,7 +6635,7 @@ auto ListWidget::computeActiveColumns(int row) const
 		_activeColumnsView = nullptr;
 		return _activeColumns;
 	}
-	const auto elements = accessibleElements();
+	const auto &elements = accessibleElements();
 	const auto elementIndex = (barIndex >= 0 && row > barIndex)
 		? (row - 1)
 		: row;
@@ -6783,7 +6818,7 @@ QString ListWidget::accessibilityChildName(int index) const {
 			? HistoryView::UnreadBarAccessibilityName(_bar.element)
 			: tr::lng_unread_bar_some(tr::now);
 	}
-	const auto elements = accessibleElements();
+	const auto &elements = accessibleElements();
 	const auto elementIndex = (barIndex >= 0 && index > barIndex)
 		? (index - 1)
 		: index;
@@ -6814,7 +6849,7 @@ QAccessible::State ListWidget::accessibilityChildState(int index) const {
 	const auto barIndex = accessibilityUnreadBarIndex();
 	if (barIndex < 0 || index != barIndex) {
 		state.selectable = true;
-		const auto elements = accessibleElements();
+		const auto &elements = accessibleElements();
 		const auto elementIndex = (barIndex >= 0 && index > barIndex)
 			? (index - 1)
 			: index;
@@ -6862,7 +6897,7 @@ QRect ListWidget::accessibilityChildRect(int index) const {
 		}
 		return QRect();
 	}
-	const auto elements = accessibleElements();
+	const auto &elements = accessibleElements();
 	const auto elementIndex = (barIndex >= 0 && index > barIndex)
 		? (index - 1)
 		: index;
@@ -6923,7 +6958,7 @@ QString ListWidget::accessibilityChildSubItemValue(
 	if (column < 0 || column >= int(active.size())) {
 		return {};
 	}
-	const auto elements = accessibleElements();
+	const auto &elements = accessibleElements();
 	const auto elementIndex = (barIndex >= 0 && row > barIndex)
 		? (row - 1)
 		: row;
@@ -7049,7 +7084,7 @@ quintptr ListWidget::accessibilityChildIdentity(int index) const {
 	if (barIndex >= 0 && index == barIndex) {
 		return 0;
 	}
-	const auto elements = accessibleElements();
+	const auto &elements = accessibleElements();
 	const auto elementIndex = (barIndex >= 0 && index > barIndex)
 		? (index - 1)
 		: index;
@@ -7075,7 +7110,7 @@ int ListWidget::accessibilityChildIndexByIdentity(
 	if (!identity) {
 		return -1;
 	}
-	const auto elements = accessibleElements();
+	const auto &elements = accessibleElements();
 	const auto barIndex = accessibilityUnreadBarIndex();
 	for (auto i = 0, n = int(elements.size()); i != n; ++i) {
 		const auto j = _accessibilityIdentities.find(

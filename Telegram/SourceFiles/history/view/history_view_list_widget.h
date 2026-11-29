@@ -8,25 +8,25 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #pragma once
 
 #include "base/timer.h"
-#include "ui/controls/swipe_handler.h"
-#include "ui/rp_widget.h"
-#include "ui/effects/animations.h"
-#include "ui/effects/message_sending_history.h"
-#include "ui/effects/thanos_effect_controller.h"
-#include "ui/dragging_scroll_manager.h"
-#include "ui/widgets/middle_click_autoscroll.h"
-#include "ui/widgets/tooltip.h"
-#include "mtproto/sender.h"
 #include "data/data_messages.h"
 #include "data/data_report.h"
-#include "history/view/history_view_element.h"
 #include "history/view/history_view_cursor_state.h"
+#include "history/view/history_view_element.h"
 #include "history/view/history_view_keyboard_text_selection.h"
 #include "history/view/history_view_touch_scroll.h"
 #include "history/history_inner_widget_accessibility.h"
 #include "history/history_view_highlight_manager.h"
 #include "history/history_view_top_toast.h"
+#include "mtproto/sender.h"
 #include "tgw/tgw_scroll.h"
+#include "ui/controls/swipe_handler.h"
+#include "ui/effects/animations.h"
+#include "ui/effects/message_sending_history.h"
+#include "ui/effects/thanos_effect_controller.h"
+#include "ui/widgets/middle_click_autoscroll.h"
+#include "ui/widgets/tooltip.h"
+#include "ui/dragging_scroll_manager.h"
+#include "ui/rp_widget.h"
 
 struct ClickHandlerContext;
 struct HistorySelectedTextParts;
@@ -652,7 +652,8 @@ private:
 		not_null<HistoryItem*>,
 		std::unique_ptr<Element>>;
 
-	[[nodiscard]] std::vector<Element*> accessibleElements() const;
+	[[nodiscard]] const std::vector<Element*> &accessibleElements() const;
+	void invalidateAccessibleElements();
 	[[nodiscard]] int accessibilityNewestIndex(int count) const;
 	[[nodiscard]] int accessibilityUnreadBarIndex() const;
 	void toggleMessageSelection();
@@ -1081,7 +1082,7 @@ private:
 	CursorState _mouseCursorState = CursorState();
 	TextState _mouseTextAnchor;
 	bool _pressWasInactive = false;
-	bool _overSenderUserpic = false;
+	FullMsgId _overSenderUserpicItemId;
 	bool _mouseActive = false;
 
 	bool _selectEnabled = false;
@@ -1113,6 +1114,9 @@ private:
 		not_null<const HistoryItem*>,
 		quintptr> _accessibilityIdentities;
 	mutable quintptr _accessibilityIdentityCounter = 0;
+	mutable std::optional<std::vector<Element*>> _accessibleElements;
+	mutable const Element *_accessibilityUnreadBar = nullptr;
+	mutable int _accessibilityUnreadBarIndex = -1;
 	mutable const HistoryView::Element *_activeColumnsView = nullptr;
 	mutable std::vector<HistoryView::MessageSubItem> _activeColumns;
 

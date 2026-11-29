@@ -29,7 +29,7 @@ jobs:
     runs-on: windows-2022
 
     env:
-      CACHE_COMPAT: cppwinrt-2503035
+      CACHE_COMPAT: qt612-cppwinrt-2503035
       PREPARE_PATH: Telegram/build/prepare/prepare.py
       TBUILD: ${{ github.workspace }}\TBuild
       LibrariesPath: ${{ github.workspace }}\TBuild\Libraries\win64
@@ -39,6 +39,23 @@ jobs:
         shell: cmd
 
     steps:
+      - name: Free dependency build space.
+        shell: pwsh
+        run: |
+          $paths = @(
+            'C:\Android\android-sdk',
+            'C:\Program Files\dotnet',
+            'C:\Program Files\LLVM',
+            'C:\Program Files\PostgreSQL',
+            'C:\Miniconda'
+          )
+          foreach ($path in $paths) {
+            if (Test-Path -LiteralPath $path) {
+              Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+          Get-PSDrive C | Select-Object Used, Free
+
       - name: Prepare directories.
         run: |
           mkdir %userprofile%\TBuild\Libraries
@@ -129,7 +146,9 @@ jobs:
 
       - name: Libraries.
         run: |
-          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent qt6
+          set CARGO_INCREMENTAL=0
+          set PYTHONDONTWRITEBYTECODE=1
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat skip-release silent
 
       - name: Free up some disk space.
         shell: bash
@@ -170,7 +189,6 @@ jobs:
           cd %TBUILD%\%REPO_NAME%\Telegram
           call configure.bat ^
           x64 ^
-          qt6 ^
           -D TDESKTOP_API_TEST=ON ^
           -D CMAKE_CONFIGURATION_TYPES=Debug ^
           -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
@@ -178,7 +196,7 @@ jobs:
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Debug --parallel 2 --target Telegram
+          cmake --build ..\out --config Debug --parallel 2 --target Telegram TelegramWidgetHelper
 
       - name: Download Xray.
         env:

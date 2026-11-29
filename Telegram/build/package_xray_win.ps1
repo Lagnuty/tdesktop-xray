@@ -73,6 +73,14 @@ if ($BuildTarget -eq "win64") {
     $platform = "x86"
 }
 
+$widgetHelper = Join-Path $ReleasePath "modules\$platform\TelegramWidgetHelper.exe"
+if (-not (Test-Path -LiteralPath $widgetHelper -PathType Leaf)) {
+    throw "Required file not found: $widgetHelper"
+}
+$moduleTarget = Join-Path $staging "modules\$platform"
+New-Item -ItemType Directory -Path $moduleTarget -Force | Out-Null
+Copy-Item -LiteralPath $widgetHelper -Destination $moduleTarget
+
 $d3d = Join-Path $ReleasePath "modules\$platform\d3d\d3dcompiler_47.dll"
 if (Test-Path $d3d -PathType Leaf) {
     $d3dTarget = Join-Path $staging "modules\$platform\d3d"
@@ -118,6 +126,9 @@ if ($iscc) {
         "/dMyBuildTarget=$BuildTarget" `
         "/dNoSign=1" `
         $setupScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Inno Setup failed with exit code $LASTEXITCODE"
+    }
     $setupName = if ($BuildTarget -eq "win64") {
         "tsetup-x64.xray-$Version.exe"
     } elseif ($BuildTarget -eq "winarm") {
